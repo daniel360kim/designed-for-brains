@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designed for Brains: an arcade game about the psychology of interfaces</title>
+<style>
+:root{
+  --bg:#141A33; --bg2:#1E2648; --card:#FFFFFF; --ink:#141A33; --muted:#5E6785; --line:#DCE0EC;
+  --violet:#7B5CFF; --mint:#22C9A6; --coral:#FF5A6E; --sun:#FFC93C; --red:#E2334B; --green:#1E9E5A;
+  --sans:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:#fff;font-family:var(--sans);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+.hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(20,26,51,.92);backdrop-filter:blur(6px);border-bottom:1px solid #2A3360}
+.hud .brand{font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.hud .rounds{flex:1;display:flex;justify-content:center;gap:6px}
+.hud .rounds span{width:26px;height:6px;border-radius:3px;background:#34406E}
+.hud .rounds span.done{background:var(--mint)} .hud .rounds span.now{background:#fff}
+.hud .score{font-weight:800;font-variant-numeric:tabular-nums;background:var(--violet);padding:4px 12px;border-radius:999px;min-width:96px;text-align:center}
+.hud .mute{background:transparent;border:1.5px solid #3A4678;border-radius:999px;padding:3px 10px;font-size:.85rem}
+
+main{max-width:640px;margin:0 auto;padding:26px 16px 60px}
+.screen{animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-weight:800;color:var(--sun);font-size:.9rem}
+h1{font-size:clamp(2.2rem,8vw,3.4rem);line-height:1;letter-spacing:-.03em;margin:8px 0 12px;font-weight:900}
+h1:focus{outline:none}
+h2{font-size:1.3rem;margin:0 0 8px}
+p{margin:0 0 12px}
+.lede{font-size:1.12rem;color:#C9CFEA}
+.panel{background:var(--bg2);border:1px solid #2E3866;border-radius:18px;padding:18px;margin:16px 0}
+.white{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;margin:14px 0}
+.btn{border:0;border-radius:14px;padding:14px 22px;font-weight:800;font-size:1.05rem;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #C99A14}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #C99A14}
+.btn.big{width:100%;padding:17px;font-size:1.2rem}
+.btn.alt{background:#fff;box-shadow:0 4px 0 #AEB5CE}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.center{text-align:center}
+.muted{color:#9AA3C7}
+.small{font-size:.85rem}
+.howto{display:grid;gap:8px;margin:14px 0}
+.howto div{display:flex;gap:10px;align-items:center;background:#1A2142;border-radius:12px;padding:10px 12px}
+.howto b{color:var(--sun)}
+
+/* play area */
+.bar{height:10px;border-radius:5px;background:#2A3360;overflow:hidden;margin:6px 0 12px}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--sun));width:100%}
+.status{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.95rem}
+.combo{color:var(--sun)}
+.arena{position:relative;min-height:300px;background:var(--bg2);border:1px solid #2E3866;border-radius:20px;padding:16px;display:grid;place-items:center;overflow:hidden}
+.shake{animation:shake .3s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.pop{position:absolute;font-weight:900;font-size:1.3rem;pointer-events:none;animation:up .8s ease-out forwards;z-index:5}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
+.count{font-size:6rem;font-weight:900;color:var(--sun);animation:zoom .6s ease-out}
+@keyframes zoom{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* R1 dialog */
+.cmd{font-size:2.6rem;font-weight:900;letter-spacing:.02em;text-align:center;margin-bottom:14px}
+.dlg{background:#fff;color:var(--ink);border-radius:16px;padding:18px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dlg p{font-weight:700;margin-bottom:14px}
+.dlg .row{justify-content:center}
+.dlg button{border:0;border-radius:12px;padding:16px 0;width:130px;font-weight:900;font-size:1.1rem;color:#fff}
+
+/* R2 icons */
+.prompt{font-size:2rem;font-weight:900;text-align:center;margin-bottom:14px}
+.toolbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.toolbar button{width:74px;height:84px;border-radius:16px;border:0;background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 0 #AEB5CE}
+.toolbar button:active{transform:translateY(2px);box-shadow:0 2px 0 #AEB5CE}
+.toolbar svg{width:32px;height:32px}
+.toolbar .lab{font-size:.72rem;font-weight:800;color:var(--violet)}
+.toolbar button.wrong{background:#FFE1E5}
+.banner{background:var(--coral);color:#fff;font-weight:900;border-radius:12px;padding:10px 14px;text-align:center;margin-bottom:12px;animation:zoom .4s}
+
+/* R3 phone/laptop */
+.phone{background:#0D1126;border:3px solid #3A4678;border-radius:26px;padding:22px 16px;width:290px;text-align:center}
+.phone .from{font-size:.8rem;color:#9AA3C7}
+.phone .code{white-space:nowrap;font-size:2.1rem;font-weight:900;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:6px 0}
+.entry{font-size:2rem;font-weight:900;letter-spacing:.12em;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;min-width:250px;text-align:center;min-height:62px}
+.keypad{display:grid;grid-template-columns:repeat(3,70px);gap:8px;justify-content:center;margin-top:12px}
+.keypad button{height:52px;border:0;border-radius:12px;background:#fff;color:var(--ink);font-weight:900;font-size:1.3rem;box-shadow:0 3px 0 #AEB5CE}
+.keypad button.go{background:var(--mint);color:#fff;box-shadow:0 3px 0 #149479}
+.choices{display:grid;gap:10px;width:100%}
+.choice{border:0;border-radius:14px;background:#fff;color:var(--ink);padding:14px;font-weight:900;font-size:1.4rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 #AEB5CE}
+
+/* R4 feed */
+.feedphone{background:#fff;color:var(--ink);border-radius:26px;padding:14px;width:290px}
+.feedphone .top{display:flex;justify-content:space-between;font-weight:900;margin-bottom:8px}
+.likes{color:var(--coral)}
+.feed{height:160px;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.post{background:#F1F3F9;border-radius:10px;padding:8px 10px;font-size:.9rem;animation:in .2s}
+.post.win{background:#FFE7EC;font-weight:800}
+.post.jack{background:var(--sun);font-weight:900}
+.post.none{background:transparent;color:#8A92B0;text-align:center}
+.refresh{margin-top:10px;width:100%;border:0;border-radius:14px;padding:16px;font-weight:900;font-size:1.2rem;background:var(--coral);color:#fff;box-shadow:0 4px 0 #C83A4B}
+.refresh:active{transform:translateY(2px);box-shadow:0 2px 0 #C83A4B}
+
+/* R5 shop + blame */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.prod{border:0;border-radius:16px;background:#fff;color:var(--ink);padding:14px;text-align:left;box-shadow:0 4px 0 #AEB5CE}
+.prod .ph{height:64px;border-radius:10px;background:#EEF0F7;display:grid;place-items:center;font-size:2rem;margin-bottom:8px}
+.prod .rating{color:#C98A00;font-weight:900}
+.prod .rev{font-size:.8rem;color:var(--muted)}
+.prod .best{display:inline-block;background:var(--sun);color:var(--ink);font-size:.7rem;font-weight:900;border-radius:5px;padding:1px 6px;margin-top:4px}
+.prod .price{font-weight:900;margin-top:4px}
+.scene{background:#fff;color:var(--ink);border-radius:16px;padding:16px;width:100%}
+.scene .what{font-weight:800;margin-bottom:10px}
+.mock{border:1px solid var(--line);border-radius:12px;padding:12px;background:#F8F9FC}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:12px}
+.two button{border:0;border-radius:14px;padding:14px;font-weight:900;font-size:1.05rem}
+
+/* R6 proof */
+.claim{background:#fff;color:var(--ink);border-radius:18px;padding:22px;font-size:1.15rem;font-weight:700;text-align:center;width:100%;min-height:130px;display:grid;place-items:center}
+.verdict{margin-top:10px;font-weight:800;text-align:center;min-height:48px}
+.proofbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:12px}
+.proofbtns button{border:0;border-radius:14px;padding:18px;font-weight:900;font-size:1.2rem;color:#fff}
+
+/* clear card */
+.stars{font-size:2.4rem;letter-spacing:.1em;color:var(--sun);text-align:center}
+.stars .off{color:#3A4678}
+.stat{display:flex;gap:10px;margin:12px 0}
+.stat div{flex:1;background:#F1F3F9;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums;color:var(--violet)}
+.stat span{font-size:.78rem;color:var(--muted)}
+.chip{display:inline-block;background:var(--violet);color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.course{font-size:.75rem;color:var(--muted);margin:8px 0 0}
+.rank{font-size:1rem;font-weight:800;color:var(--mint)}
+.big-score{font-size:4.2rem;font-weight:900;color:var(--sun);line-height:1;font-variant-numeric:tabular-nums}
+.recap{display:grid;gap:8px}
+.recap > div{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:#F1F3F9;border-radius:12px;padding:10px}
+.recap .n{width:30px;height:30px;border-radius:50%;background:var(--violet);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.85rem}
+.recap .m{font-size:.75rem;color:var(--muted)}
+details{font-size:.82rem;color:#9AA3C7;margin-top:16px}
+details li{margin-bottom:4px}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:30;pointer-events:none;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media (max-width:480px){.hud .brand{display:none}.dlg button{width:110px}.pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hud">
+  <span class="brand">Designed for Brains</span>
+  <div class="rounds" id="dots" aria-label="Progress"></div>
+  <span class="score" id="score" aria-live="polite">0 pts</span>
+  <button class="mute" id="mute" aria-pressed="false">Sound on</button>
+</div>
+<main id="main"></main>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const now=()=>performance.now();
+const rnd=n=>Math.floor(Math.random()*n);
+const T={ids:[],after(f,t){const i=setTimeout(f,t);this.ids.push(i);return i;},every(f,t){const i=setInterval(f,t);this.ids.push(i);return i;},clear(){this.ids.forEach(i=>{clearTimeout(i);clearInterval(i);});this.ids=[];}};
+const main=$("#main");
+const G={score:0,round:0,stars:[],stats:{}};
+
+/* ---------- sound ---------- */
+let AC=null, muted=false;
+function tone(f,d=.12,type="sine",v=.18,delay=0){ if(muted) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.value=f; g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(AC.destination); o.start(t);o.stop(t+d+.02);}catch(e){} }
+const sfx={
+  good(){tone(660,.09,"triangle");tone(990,.12,"triangle",.15,.06);},
+  bad(){tone(160,.22,"sawtooth",.12);},
+  tick(){tone(520,.05,"square",.06);},
+  chime(){tone(880,.4,"sine",.22);tone(1320,.5,"sine",.18,.12);},
+  jackpot(){[784,988,1175,1568].forEach((f,i)=>tone(f,.18,"triangle",.17,i*.07));},
+  clear(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.17,i*.09));},
+};
+$("#mute").onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?"Sound off":"Sound on";e.currentTarget.setAttribute("aria-pressed",String(muted));};
+
+/* ---------- helpers ---------- */
+function hud(){ $("#dots").innerHTML=[1,2,3,4,5,6].map(i=>`<span class="${i<G.round?'done':i===G.round?'now':''}"></span>`).join(""); $("#score").textContent=`${G.score.toLocaleString()} pts`; }
+function add(pts,el){ G.score=Math.max(0,G.score+pts); hud(); if(el){ const r=el.getBoundingClientRect(), a=$(".arena")?.getBoundingClientRect(); if(a){ const p=document.createElement("div"); p.className="pop"; p.style.color=pts>0?"var(--sun)":"var(--coral)"; p.textContent=(pts>0?"+":"")+pts; p.style.left=(r.left-a.left+r.width/2-20)+"px"; p.style.top=(r.top-a.top)+"px"; $(".arena").appendChild(p); T.after(()=>p.remove(),800);} } }
+function shake(){ const a=$(".arena"); if(!a) return; a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); }
+function timer(ms,onEnd){ const span=$("#tbar"); const t0=now(); const id=T.every(()=>{ const f=Math.max(0,1-(now()-t0)/ms); if(span) span.style.width=(f*100)+"%"; if(f<=0){ clearInterval(id); onEnd&&onEnd(); } },50); return id; }
+function confetti(){ const cs=["#FFC93C","#22C9A6","#7B5CFF","#FF5A6E"]; for(let i=0;i<40;i++){ const c=document.createElement("div"); c.className="confetti"; c.style.left=Math.random()*100+"vw"; c.style.background=cs[i%4]; c.style.animationDelay=(Math.random()*.4)+"s"; document.body.appendChild(c); setTimeout(()=>c.remove(),2200);} }
+function comboMult(c){ return Math.min(3,1+Math.floor(c/3)*.5); }
+const starsHTML=n=>`<div class="stars" aria-label="${n} of 3 stars">${[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("")}</div>`;
+const stat=(...xs)=>`<div class="stat">${xs.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("")}</div>`;
+
+/* ---------- icons ---------- */
+const ICON={
+  home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.8 4.8"/>',
+  trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/><path d="M10.4 11v5.5M13.6 11v5.5"/>',
+  share:'<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v8h12v-8"/>',
+};
+(function(){const p=[];for(let i=0;i<8;i++){const a0=2*Math.PI*i/8;[[-.17,6.6],[-.11,9],[.11,9],[.17,6.6]].forEach(([da,r])=>{const a=a0+da*2*Math.PI/8*2.2;p.push((12+r*Math.cos(a)).toFixed(2)+" "+(12+r*Math.sin(a)).toFixed(2));});}ICON.gear=`<path d="M${p.join(" L")}Z"/><circle cx="12" cy="12" r="2.6"/>`;})();
+const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* ---------- round framework ---------- */
+const ROUNDS=[];
+function show(html){ T.clear(); main.innerHTML=`<div class="screen">${html}</div>`; window.scrollTo(0,0); const h=$("h1",main)||$("h2",main); if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});} }
+function intro(i){
+  G.round=i+1; hud(); const R=ROUNDS[i];
+  show(`<div class="kicker">Round ${i+1} of 6</div><h1>${R.name}</h1><p class="lede">${R.goal}</p>
+  <div class="panel"><b>How to play:</b> ${R.how}</div>
+  <button class="btn big" id="go">Play round ${i+1}</button>`);
+  $("#go").onclick=()=>countdown(i);
+}
+function countdown(i){
+  show(`<div class="arena" style="min-height:340px"><div class="count" id="cd">3</div></div>`);
+  let n=3; sfx.tick();
+  const id=T.every(()=>{ n--; if(n>0){ $("#cd").textContent=n; sfx.tick(); $("#cd").style.animation="none"; void $("#cd").offsetWidth; $("#cd").style.animation=""; } else { clearInterval(id); play(i); } },650);
+}
+function play(i){
+  const R=ROUNDS[i];
+  show(`<div class="status"><span>${R.name}</span><span class="combo" id="combo"></span></div><div class="bar"><span id="tbar"></span></div><div class="arena" id="arena"></div>`);
+  R.play($("#arena"), res=>clearCard(i,res));
+}
+function setCombo(c){ const el=$("#combo"); if(el) el.textContent=c>=3?`Combo x${comboMult(c)}!`:""; }
+function clearCard(i,res){
+  const R=ROUNDS[i]; G.stars[i]=res.stars; sfx.clear(); if(res.stars===3) confetti();
+  show(`<div class="kicker">Round ${i+1} clear!</div><h1>${R.name}</h1>${starsHTML(res.stars)}
+  <div class="white"><span class="chip">${R.module}: ${R.concept}</span>
+  <h2>What just happened?</h2>${res.stat||""}${res.why}
+  <p class="course">From the course: ${R.course}</p></div>
+  <button class="btn big" id="nx">${i<5?"Next round":"See final score"}</button>`);
+  $("#nx").onclick=()=> i<5 ? intro(i+1) : final();
+}
+
+/* ---------- title ---------- */
+function title(){
+  G.score=0;G.round=0;G.stars=[];G.stats={}; hud();
+  show(`<div class="kicker">A PSYC 101 arcade game</div><h1>Designed for Brains</h1>
+  <p class="lede">Apps are built for human brains, and human brains have bugs. Six quick rounds, about 5 minutes. Rack up points, then see which brain bug each round just exploited.</p>
+  <div class="howto">
+    <div><b>1</b> Danger Button</div><div><b>2</b> Icon Rush</div><div><b>3</b> Code Catcher</div>
+    <div><b>4</b> Lucky Refresh</div><div><b>5</b> Shop Sprint</div><div><b>6</b> Proof or Not?</div>
+  </div>
+  <button class="btn big" id="start">Start game</button>
+  <p class="small muted center" style="margin-top:10px">Turn your sound on for the full effect. Made by Daniel Kim.</p>`);
+  $("#start").onclick=()=>{ tone(1,.01,"sine",0); intro(0); };
+}
+
+/* ======== ROUND 1: Danger Button (Sensation & Perception) ======== */
+ROUNDS.push({name:"Danger Button",module:"Sensation & Perception",concept:"Top-down vs. bottom-up processing",
+ goal:"A file pops up. The big word tells you what to do with it.",
+ how:"Hit <b>Delete</b> or <b>Keep</b>, whichever the big word says, as fast as you can. Faster = more points. Careful: the colors won't always be what you expect.",
+ course:"Sensation & Perception lecture, slide 65 (bottom-up + top-down, the Stroop effect)",
+ play(ar,done){
+  const N=14, trials=shuffle([...Array(N/2).fill(0),...Array(N/2).fill(1)]).map(f=>({flip:!!f,want:Math.random()<.5?"Delete":"Keep",left:Math.random()<.5}));
+  const out={n:[],f:[],eN:0,eF:0,ok:0}; let k=0,combo=0; const files=["vacation.jpg","essay_final.docx","notes.txt","song.mp3","resume.pdf","meme.png","budget.xlsx"];
+  $("#tbar").style.width="100%";
+  const next=()=>{
+    $("#tbar").style.width=((N-k)/N*100)+"%";
+    if(k>=N) return finish();
+    const tr=trials[k];
+    const red=tr.flip?"var(--green)":"var(--red)", grn=tr.flip?"var(--red)":"var(--green)";
+    const del=`<button data-a="Delete" style="background:${red}">Delete</button>`, keep=`<button data-a="Keep" style="background:${grn}">Keep</button>`;
+    ar.innerHTML=`<div><div class="cmd" style="color:${tr.want==="Delete"?"#fff":"#fff"}">${tr.want.toUpperCase()} it!</div><div class="dlg"><p>“${files[rnd(files.length)]}”</p><div class="row">${tr.left?del+keep:keep+del}</div></div></div>`;
+    const t0=now(); let answered=false;
+    const to=T.after(()=>{ if(answered) return; answered=true; combo=0; setCombo(0); if(tr.flip) out.eF++; else out.eN++; sfx.bad(); shake(); k++; T.after(next,350); },2600);
+    $$(".dlg button",ar).forEach(b=>b.onclick=()=>{
+      if(answered) return; answered=true; clearTimeout(to); const rt=now()-t0;
+      if(b.dataset.a===tr.want){ out.ok++; (tr.flip?out.f:out.n).push(rt); combo++; setCombo(combo); sfx.good();
+        add(Math.round((100+Math.max(0,100-rt/20))*comboMult(combo)),b); }
+      else { if(tr.flip) out.eF++; else out.eN++; combo=0; setCombo(0); sfx.bad(); shake(); }
+      k++; T.after(next,300);
+    });
+  };
+  const finish=()=>{
+    const n=mean(out.n),f=mean(out.f); G.stats.r1={n,f,eN:out.eN,eF:out.eF};
+    const diff=(n!=null&&f!=null)?Math.round(f-n):null;
+    const slower=diff!=null&&diff>30, moreErr=out.eF>out.eN;
+    done({stars:out.ok>=13?3:out.ok>=10?2:1,
+      stat:stat([n?Math.round(n)+" ms":"n/a",`normal colors (${out.eN} miss${out.eN===1?"":"es"})`],[f?Math.round(f)+" ms":"n/a",`flipped colors (${out.eF} miss${out.eF===1?"":"es"})`]),
+      why:`<p>${slower||moreErr?`The flipped buttons cost you${slower?` about <b>${diff} ms</b> per tap`:""}${slower&&moreErr?" and":""}${moreErr?` <b>${out.eF-out.eN} extra mistake${out.eF-out.eN===1?"":"s"}</b>`:""}.`:"You beat the flipped colors this time. Nice."} Your eyes read the word (<b>bottom-up</b>), but years of apps taught your brain that red means danger (<b>top-down</b>). When the two clash, like in the Stroop effect, you slow down or slip.</p><p>That's why designers stick to color conventions: breaking one makes the user's own brain work against them.</p>`});
+  };
+  next();
+ }});
+
+/* ======== ROUND 2: Icon Rush (Development) ======== */
+const ORDER=["home","search","gear","trash","share"];
+const MAP1={home:"Home",search:"Search",gear:"Settings",trash:"Delete",share:"Share"};
+const MAP2={gear:"Delete",trash:"Search",search:"Share",share:"Home",home:"Settings"};
+ROUNDS.push({name:"Icon Rush",module:"Development",concept:"Assimilation vs. accommodation",
+ goal:"Tap the right icon. Easy, until the app updates.",
+ how:"Tap the icon that does what the word says. Halfway through, the app “updates” and the icons get new jobs. The new job is written under each icon, so just read and tap.",
+ course:"Development lecture, slides 25 (Piaget: schemes, assimilation, accommodation) and 35 (Vygotsky's zone of proximal development)",
+ play(ar,done){
+  const P=6; const mk=()=>{const a=Object.values(MAP1),o=[];while(o.length<P){const x=a[rnd(5)];if(o[o.length-1]!==x)o.push(x);}return o;};
+  const res={1:{t:[],e:0,old:0},2:{t:[],e:0,old:0}}; let combo=0;
+  const phase=(ph,ps,k)=>{
+    $("#tbar").style.width=(((ph-1)*P+k)/(2*P)*100)+"%";
+    if(k>=P){ if(ph===1){ ar.innerHTML=`<div class="center"><div class="banner">⚠ APP UPDATE! The icons have new jobs.</div><div class="toolbar">${ORDER.map(n=>`<button tabindex="-1">${svgIcon(n)}<span class="lab">${MAP2[n]}</span></button>`).join("")}</div><p class="muted small" style="margin-top:12px">Read the labels. Starting in a sec…</p></div>`; sfx.tick(); T.after(()=>phase(2,mk(),0),2600); return; } return finish(); }
+    const map=ph===1?MAP1:MAP2;
+    ar.innerHTML=`<div class="center" style="width:100%">${ph===2?'<div class="small muted" style="margin-bottom:6px">Updated app</div>':""}<div class="prompt">${ps[k]}</div><div class="toolbar">${ORDER.map((n,i)=>`<button data-n="${n}" aria-label="${ph===2?map[n]:"Icon "+(i+1)}">${svgIcon(n)}${ph===2?`<span class="lab">${map[n]}</span>`:""}</button>`).join("")}</div></div>`;
+    const t0=now();
+    $$(".toolbar button",ar).forEach(b=>b.onclick=()=>{
+      if(map[b.dataset.n]===ps[k]){ const rt=now()-t0; res[ph].t.push(rt); combo++; setCombo(combo); sfx.good(); add(Math.round(Math.max(40,200-rt/12)*comboMult(combo)),b); T.after(()=>phase(ph,ps,k+1),180); }
+      else { res[ph].e++; if(ph===2&&MAP1[b.dataset.n]===ps[k]) res[ph].old++; combo=0; setCombo(0); sfx.bad(); shake(); b.classList.add("wrong"); }
+    });
+  };
+  const finish=()=>{
+    const a=mean(res[1].t),b=mean(res[2].t); G.stats.r2={a,b,e1:res[1].e,e2:res[2].e,old:res[2].old};
+    done({stars:res[2].e<=1?3:res[2].e<=3?2:1,
+      stat:stat([(a/1000).toFixed(2)+" s",`per tap, normal icons`],[(b/1000).toFixed(2)+" s",`per tap, updated icons`],[res[2].old,`times you tapped the old icon`]),
+      why:`<p>${res[2].old>0?`Even with the labels right there, you tapped the <i>old</i> icon ${res[2].old} time${res[2].old===1?"":"s"}.`:(b>a*1.15?`Even with the labels right there, you slowed down after the update.`:`You adapted fast, but most people feel the pull of the old icons.`)} Piaget: you understand new things through <b>schemes</b> you already have (“gear = settings”). Fitting into a scheme is <b>assimilation</b> and feels effortless. Changing the scheme is <b>accommodation</b>, and it's slower and full of slips.</p><p>So “intuitive” really means “matches what users already know.”</p>`});
+  };
+  phase(1,mk(),0);
+ }});
+
+/* ======== ROUND 3: Code Catcher (Memory) ======== */
+ROUNDS.push({name:"Code Catcher",module:"Memory",concept:"Short-term memory and chunking",
+ goal:"Your phone gets a login code. Get it into your laptop before you forget.",
+ how:"A code flashes on the phone for 3 seconds. Then type it on the keypad (or your keyboard). Some codes come in chunks, some don't. Points for every digit you get right.",
+ course:"Memory lecture, slides 19 to 21 (7 ± 2, chunking), 25 (duration), 53 to 55 (recognition vs. recall)",
+ play(ar,done){
+  const fmt=["u","g","u","g"], sc={u:[],g:[]}; let k=0,last="";
+  const gen=()=>{let c=String(1+rnd(9));while(c.length<8)c+=rnd(10);return c;};
+  const step=()=>{
+    $("#tbar").style.width=((4-k)/4*100)+"%";
+    if(k>=4) return recog();
+    const c=gen(), f=fmt[k]; last=c;
+    ar.innerHTML=`<div class="phone"><div class="from">Code ${k+1} of 4. Your login code is:</div><div class="code">${f==="g"?c.slice(0,4)+" "+c.slice(4):c}</div><div class="bar" style="margin:8px 0 0"><span id="pb" style="transition:width 3s linear"></span></div></div>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const pb=$("#pb");if(pb)pb.style.width="0%";}));
+    T.after(()=>typeIt(c,f),3000);
+  };
+  const typeIt=(c,f)=>{
+    let v="";
+    ar.innerHTML=`<div class="center"><div class="small muted" style="margin-bottom:6px">Type the code</div><div class="entry" id="en" aria-live="polite">&nbsp;</div>
+    <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join("")}<button data-d="del" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok" class="go" aria-label="Submit">✓</button></div></div>`;
+    const draw=()=>{ $("#en").innerHTML=v?v.replace(/(\d{4})(?=\d)/,"$1 "):"&nbsp;"; };
+    const press=d=>{ if(d==="del") v=v.slice(0,-1); else if(d==="ok") return submit(); else if(v.length<8){ v+=d; tone(400+Number(d)*40,.04,"square",.05); } draw(); if(v.length===8) T.after(submit,250); };
+    let sent=false;
+    const submit=()=>{ if(sent) return; sent=true; document.removeEventListener("keydown",kd); let n=0; for(let j=0;j<8;j++) if(v[j]===c[j]) n++; sc[f].push(n);
+      if(n>=6) sfx.good(); else sfx.bad(); add(n*30,$("#en")); $("#en").innerHTML=`${n}/8 right`; k++; T.after(step,900); };
+    const kd=e=>{ if(/^\d$/.test(e.key)) press(e.key); else if(e.key==="Backspace") press("del"); else if(e.key==="Enter") press("ok"); };
+    document.addEventListener("keydown",kd);
+    $$(".keypad button",ar).forEach(b=>b.onclick=()=>press(b.dataset.d));
+  };
+  const recog=()=>{
+    const mut=s=>{ const a=s.split(""); const i=rnd(8); let j=rnd(8); while(j===i) j=rnd(8); a[i]=String((+a[i]+1+rnd(8))%10); a[j]=String((+a[j]+1+rnd(8))%10); if(a[0]==="0")a[0]="1"; return a.join(""); };
+    const opts=shuffle([last,mut(last),mut(last)]);
+    ar.innerHTML=`<div style="width:100%"><div class="prompt" style="font-size:1.4rem">Bonus! Which one was your last code?</div><div class="choices">${opts.map(o=>`<button class="choice" data-o="${o}">${o.slice(0,4)} ${o.slice(4)}</button>`).join("")}</div></div>`;
+    $$(".choice",ar).forEach(b=>b.onclick=()=>{ const ok=b.dataset.o===last; G.stats.r3rec=ok; if(ok){sfx.good();add(150,b);}else{sfx.bad();shake();} T.after(finish,500); });
+  };
+  const finish=()=>{
+    const g=mean(sc.g),u=mean(sc.u); G.stats.r3={g,u};
+    done({stars:(g+u)/2>=7?3:(g+u)/2>=5?2:1,
+      stat:stat([g.toFixed(1)+"/8","digits right, chunked"],[u.toFixed(1)+"/8","digits right, not chunked"],[G.stats.r3rec?"Yes":"No","picked the code from a list"]),
+      why:`<p>Short-term memory holds about <b>7 ± 2 chunks</b> for only 15 to 30 seconds. Eight loose digits push that limit. Two groups of four are just two chunks to remember. That's why phones, banks, and login screens show codes in chunks.</p><p>The bonus was <b>recognition</b> (spot it in a list), which is much easier than <b>recall</b> (produce it from nothing). It's the reason apps use menus and icons instead of making you type commands.</p>`});
+  };
+  step();
+ }});
+
+/* ======== ROUND 4: Lucky Refresh (Learning) ======== */
+ROUNDS.push({name:"Lucky Refresh",module:"Learning",concept:"Schedules of reinforcement",
+ goal:"Two feeds, 10 seconds each. Collect as many likes as you can.",
+ how:"Smash <b>Refresh</b>. Feed 1 gives you the same small reward every time. Feed 2 is a mystery: usually nothing, sometimes a jackpot. On average, both pay out about the same.",
+ course:"Learning lecture, slides 12 to 17 (classical conditioning), 23 and 24 (Thorndike, Skinner), 28 and 29 (reinforcement schedules); Brain Basics slide 28 (dopamine)",
+ play(ar,done){
+  const res={steady:{taps:0,likes:0},mystery:{taps:0,likes:0}};
+  const NAMES=["Priya","Marcus","Jun","Elena","Sam","Aisha","Leo","Noor"];
+  const feed=(kind,label,after)=>{
+    ar.innerHTML=`<div class="feedphone"><div class="top"><span>${label}</span><span class="likes" id="lk">♥ 0</span></div><div class="feed" id="fd"><div class="post none">Tap refresh!</div></div><button class="refresh" id="rf">Refresh</button></div>`;
+    const r=res[kind];
+    $("#rf").onclick=()=>{
+      r.taps++; const p=document.createElement("div");
+      if(kind==="steady"){ r.likes+=10; p.className="post win"; p.textContent=`♥ ${NAMES[rnd(8)]} liked your post (+10)`; tone(700,.05,"triangle",.08); add(10,$("#rf")); }
+      else if(Math.random()<.25){ r.likes+=40; p.className="post jack"; p.textContent=`✨ JACKPOT! ${NAMES[rnd(8)]} and 39 others liked your post (+40)`; sfx.chime(); add(40,$("#rf")); }
+      else { p.className="post none"; p.textContent="No new activity"; tone(220,.04,"sine",.05); }
+      $("#fd").prepend(p); $("#lk").textContent=`♥ ${r.likes}`;
+    };
+    timer(10000,()=>{ $("#rf").disabled=true; after(); });
+  };
+  const ask=()=>{
+    ar.innerHTML=`<div style="width:100%" class="center"><div class="prompt" style="font-size:1.4rem">Quick: which feed felt more exciting?</div><div class="two"><button style="background:#fff;color:var(--ink)" data-x="steady">Feed 1 (steady)</button><button style="background:var(--sun);color:var(--ink)" data-x="mystery">Feed 2 (mystery)</button></div></div>`;
+    $$("[data-x]",ar).forEach(b=>b.onclick=()=>{ G.stats.r4={...res,fun:b.dataset.x}; finish(); });
+  };
+  const finish=()=>{
+    const s=res.steady,m=res.mystery;
+    done({stars:s.taps+m.taps>=30?3:s.taps+m.taps>=15?2:1,
+      stat:stat([s.taps,`taps on the steady feed (${s.likes} likes)`],[m.taps,`taps on the mystery feed (${m.likes} likes)`]),
+      why:`<p>${G.stats.r4.fun==="mystery"?"You said the mystery feed felt more exciting, even though it paid about the same.":"You picked the steady feed, but for most people the mystery feed is the one that hooks them."} Skinner found that rewards on an unpredictable schedule (<b>variable ratio</b>), like a slot machine, keep people going longest, because the next tap might be the jackpot. Pull-to-refresh, likes, and loot boxes all work this way, with dopamine driving the urge.</p><p>That jackpot chime? Pair a sound with rewards enough times and the sound alone makes you reach for your phone: <b>classical conditioning</b>.</p>`});
+  };
+  feed("steady","Feed 1: steady",()=>{ ar.innerHTML=`<div class="center"><div class="banner" style="background:var(--violet)">Feed 2: the mystery feed!</div><p class="muted">Get ready…</p></div>`; T.after(()=>feed("mystery","Feed 2: mystery",ask),1400); });
+ }});
+
+/* ======== ROUND 5: Shop Sprint (Social) ======== */
+const PRODUCTS=[["🎧","Earbuds","Pulse","Wave","$49"],["🎒","Backpack","Trek","Nomad","$59"],["💡","Desk lamp","Lumo","Glow","$29"],["🧴","Water bottle","Hydro","Flow","$24"],["📱","Phone case","Shield","Armor","$19"]];
+const BLAME=[
+  {what:"A user deleted a week of work by accident.",mock:`<div class="row"><span class="btn alt" style="padding:8px 18px;box-shadow:none;border:1px solid #ccc">Save</span><span class="btn alt" style="padding:8px 18px;box-shadow:none;border:1px solid #ccc">Delete</span></div><p class="small" style="margin:8px 0 0;color:#5E6785">Identical buttons, side by side, no undo.</p>`},
+  {what:"A user “couldn't find” how to unsubscribe from emails.",mock:`<p style="margin:0">Thanks for reading! Follow us for more deals!</p><p style="margin:6px 0 0;font-size:.62rem;color:#D4D7E0">unsubscribe</p><p class="small" style="margin:8px 0 0;color:#5E6785">Tiny, light-gray link at the very bottom.</p>`},
+  {what:"A user called support three times after an error.",mock:`<div style="background:#FFE7EC;border-radius:8px;padding:10px;font-weight:700">Something went wrong.</div><p class="small" style="margin:8px 0 0;color:#5E6785">No explanation, no next step.</p>`},
+];
+ROUNDS.push({name:"Shop Sprint",module:"Social Psychology",concept:"Social influence and the fundamental attribution error",
+ goal:"Speed-shop five deals, then play detective.",
+ how:"Part 1: tap the product you'd buy before the timer runs out. Part 2: something went wrong for a user. Decide who's to blame.",
+ course:"Social Psychology lecture, slides 16 and 17 (attribution, fundamental attribution error), 26 and 27 (conformity, informational social influence), 28 (diffusion of responsibility)",
+ play(ar,done){
+  let k=0,popular=0,blameOK=0,combo=0;
+  const shop=()=>{
+    if(k>=PRODUCTS.length) return twist();
+    const [em,type,a,b,price]=PRODUCTS[k], manyLeft=Math.random()<.5;
+    const card=(name,many)=>`<button class="prod" data-many="${many}"><div class="ph">${em}</div><b>${name} ${type}</b><div class="rating">★ 4.6 <span class="rev">${many?"(12,480 reviews)":"(4 reviews)"}</span></div>${many?'<span class="best">BESTSELLER</span>':'<span class="rev">&nbsp;</span>'}<div class="price">${price}</div></button>`;
+    ar.innerHTML=`<div style="width:100%"><div class="prompt" style="font-size:1.3rem">Deal ${k+1} of 5: grab one!</div><div class="pair">${manyLeft?card(a,1)+card(b,0):card(b,0)+card(a,1)}</div></div>`;
+    let picked=false;
+    const tid=timer(4000,()=>{ if(picked) return; picked=true; sfx.bad(); k++; T.after(shop,250); });
+    $$(".prod",ar).forEach(btn=>btn.onclick=()=>{ if(picked) return; picked=true; clearInterval(tid); if(btn.dataset.many==="1") popular++; sfx.good(); add(50,btn); k++; T.after(shop,300); });
+  };
+  const twist=()=>{
+    G.stats.r5={popular};
+    ar.innerHTML=`<div class="center"><div class="banner" style="background:var(--violet)">Plot twist!</div><p style="font-size:1.15rem">Each pair was <b>identical</b>: same rating, same price. Only the number of reviews was different.</p><p style="font-size:1.4rem;font-weight:900;color:var(--sun)">You picked the popular one ${popular} out of 5 times.</p><button class="btn" id="tw">Next: Blame Game</button></div>`;
+    $("#tbar").style.width="100%"; $("#tw").onclick=()=>blame(0);
+  };
+  const blame=j=>{
+    if(j>=BLAME.length) return finish();
+    const B=BLAME[j];
+    $("#tbar").style.width=((3-j)/3*100)+"%";
+    ar.innerHTML=`<div class="scene"><div class="small" style="color:var(--muted);font-weight:800">Blame Game ${j+1} of 3</div><div class="what">${B.what}</div><div class="mock">${B.mock}</div>
+    <div class="two"><button style="background:#EEF0F7;color:var(--ink)" data-b="user">The user's fault</button><button style="background:var(--violet);color:#fff" data-b="design">The design's fault</button></div><div class="verdict" id="vd"></div></div>`;
+    $$("[data-b]",ar).forEach(b=>b.onclick=()=>{
+      $$("[data-b]",ar).forEach(x=>x.disabled=true);
+      if(b.dataset.b==="design"){ blameOK++; combo++; setCombo(combo); sfx.good(); add(Math.round(100*comboMult(combo)),b); $("#vd").innerHTML=`<span style="color:var(--green)">Right! The design set them up to fail.</span>`; }
+      else { combo=0; setCombo(0); sfx.bad(); shake(); $("#vd").innerHTML=`<span style="color:var(--red)">Look at the screen again. The design set them up to fail.</span>`; }
+      T.after(()=>blame(j+1),1500);
+    });
+  };
+  const finish=()=>{
+    G.stats.r5.blame=blameOK;
+    done({stars:blameOK>=3?3:blameOK>=2?2:1,
+      stat:stat([`${popular}/5`,`picked the product with more reviews`],[`${blameOK}/3`,`blamed the design, not the user`]),
+      why:`<p><b>Shop Sprint:</b> when we're unsure, we copy what other people did. That's <b>informational social influence</b>, the same pull behind Asch's conformity studies. It's why apps show star counts and “bestseller” badges, and why fake reviews work so well.</p><p><b>Blame Game:</b> calling a mistake “user error” is the <b>fundamental attribution error</b>: blaming the person and ignoring the situation. If many users make the same mistake on the same screen, the screen is the problem.</p>`});
+  };
+  shop();
+ }});
+
+/* ======== ROUND 6: Proof or Not? (Research Methods) ======== */
+ROUNDS.push({name:"Proof or Not?",module:"Research Methods",concept:"Experiments vs. correlation, reliability vs. validity",
+ goal:"Tech companies make big claims. Which ones actually have proof behind them?",
+ how:"Read each claim and tap <b>Proof</b> if the evidence shows a cause, or <b>Not proof</b> if it doesn't. Keep a streak going for combo points.",
+ course:"Research Methods lecture (intuition vs. evidence, the Monty Hall problem, descriptive vs. correlational vs. experimental methods, reliability vs. validity)",
+ play(ar,done){
+  const r1=G.stats.r1, slow=r1&&r1.f!=null&&r1.n!=null&&r1.f-r1.n>30;
+  const C=shuffle([
+    {c:"Our designers all agree the new app is super intuitive.",a:0,w:"That's intuition, not evidence. The people who built it are the worst judges of what's obvious."},
+    {c:"Time on page went up 40% after the redesign, so users love it.",a:0,w:"Reliable number, wrong measure. Confused users stay longer too. Reliable isn't the same as valid."},
+    {c:"We randomly showed half our visitors a green Buy button and half a blue one. Green got 20% more sales.",a:1,w:"Random assignment plus one change: that's an experiment, so it can show cause."},
+    {c:"People who use dark mode say they're happier with the app.",a:0,w:"Correlation. Maybe happy power users just like dark mode."},
+    {c:`In Round 1, you ${slow?"were":"weren't"} slower with flipped colors. So ${slow?"everyone is":"nobody is"}.`,a:0,w:"That's one person. You'd need lots of people before saying anything about “everyone.”"},
+    {c:"Users who watch the tutorial cancel their subscription less often.",a:0,w:"Correlation again. Motivated users might watch tutorials and stay."},
+    {c:"We randomly split 1,000 users between the old and new checkout. The new one had fewer abandoned carts.",a:1,w:"Random groups and only one difference: that's an experiment."},
+  ]);
+  let k=0,ok=0,combo=0;
+  const step=()=>{
+    if(k>=C.length) return finish();
+    const q=C[k];
+    ar.innerHTML=`<div style="width:100%"><div class="small muted center" style="margin-bottom:8px">Claim ${k+1} of ${C.length}</div><div class="claim">“${q.c}”</div>
+    <div class="proofbtns"><button style="background:var(--mint)" data-a="1">Proof</button><button style="background:var(--coral)" data-a="0">Not proof</button></div><div class="verdict" id="vd"></div></div>`;
+    const t0=now(); let ans=false;
+    const tid=timer(9000,()=>{ if(ans) return; ans=true; combo=0; setCombo(0); sfx.bad(); $("#vd").innerHTML=`<span style="color:var(--coral)">Time's up! ${q.w}</span>`; k++; T.after(step,2600); });
+    $$(".proofbtns button",ar).forEach(b=>b.onclick=()=>{
+      if(ans) return; ans=true; clearInterval(tid); $$(".proofbtns button",ar).forEach(x=>x.disabled=true);
+      if(+b.dataset.a===q.a){ ok++; combo++; setCombo(combo); sfx.good(); add(Math.round((100+Math.max(0,100-(now()-t0)/60))*comboMult(combo)),b); $("#vd").innerHTML=`<span style="color:var(--mint)">Correct! ${q.w}</span>`; }
+      else { combo=0; setCombo(0); sfx.bad(); shake(); $("#vd").innerHTML=`<span style="color:var(--coral)">Nope. ${q.w}</span>`; }
+      k++; T.after(step,2600);
+    });
+  };
+  const finish=()=>{
+    G.stats.r6=ok;
+    done({stars:ok>=6?3:ok>=4?2:1,
+      stat:stat([`${ok}/7`,"claims judged correctly"]),
+      why:`<p>Only an <b>experiment</b>, with <b>random assignment</b> and one thing changed, can show that a design <i>causes</i> a result. “People who do X also do Y” is <b>correlation</b>. And a number can be <b>reliable</b> (measured the same way every time) without being <b>valid</b> (measuring what you care about).</p><p>That goes for this game too: your scores come from one person playing once, so they're a fun preview, not proof.</p>`});
+  };
+  step();
+ }});
+
+/* ---------- final ---------- */
+function final(){
+  G.round=7; hud(); confetti(); sfx.clear();
+  const st=G.stars.reduce((a,b)=>a+b,0);
+  const rank=st>=16?"Brain Whisperer":st>=12?"UX Pro":st>=8?"Junior Designer":"Design Intern";
+  const s=G.stats;
+  const R=[
+    ["Sensation & Perception","Your expectations (top-down) can override what's on the screen (bottom-up)."],
+    ["Development","“Intuitive” means the design fits schemes users already have."],
+    ["Memory","Short-term memory holds about 7 ± 2 chunks, and recognition beats recall."],
+    ["Learning","Random rewards keep you tapping longest."],
+    ["Social Psychology","We copy the crowd, and “user error” is often a design error."],
+    ["Research Methods","Only experiments show cause. Gut feelings and one player's score don't."],
+  ];
+  show(`<div class="kicker">Game over</div><h1>Final score</h1>
+  <div class="white center"><div class="big-score">${G.score.toLocaleString()}</div><div style="margin:6px 0">${starsHTML(Math.round(st/6))}</div><div class="rank">Rank: ${rank} (${st}/18 stars)</div></div>
+  <div class="white"><h2>The brain bugs you just met</h2><div class="recap">${R.map((r,i)=>`<div><span class="n">${i+1}</span><div><b>${r[1]}</b><div class="m">${r[0]}</div></div></div>`).join("")}</div></div>
+  <div class="panel"><h2>The point</h2><p style="margin:0">Every round used a predictable limit of the human brain. Good design works with these limits. Manipulative design exploits them. Careless design ignores them and calls the result “user error.” That's why real apps get tested with real users.</p></div>
+  <button class="btn big" id="again">Play again</button>
+  <details><summary>Sources</summary><ol>
+  <li>PSYC 101 lecture slides, Rice University, Fall 2026: Research Methods, Brain Basics, Sensation &amp; Perception, Development, Memory, Learning, Social Psychology.</li>
+  <li>Miller, G. A. (1956). The magical number seven, plus or minus two. <i>Psychological Review, 63</i>(2), 81–97.</li>
+  <li>Stroop, J. R. (1935). Studies of interference in serial verbal reactions. <i>Journal of Experimental Psychology, 18</i>(6), 643–662.</li>
+  <li>Skinner, B. F. (1938). <i>The behavior of organisms</i>. Appleton-Century.</li>
+  <li>Asch, S. E. (1956). Studies of independence and conformity. <i>Psychological Monographs, 70</i>(9).</li>
+  <li>Heider, F. (1958). <i>The psychology of interpersonal relations</i>. Wiley.</li>
+  </ol></details>`);
+  $("#again").onclick=title;
+}
+
+title();
+</script>
+</body>
+</html>
